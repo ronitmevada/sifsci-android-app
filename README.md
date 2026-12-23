@@ -12,7 +12,7 @@ Move around the island, collect all 8 energy crystals, avoid the red hazard rock
 - Crystal counter and portal unlock objective
 
 ## Build an APK
-The GitHub Actions workflow builds a debug APK on every push to `main` and on manual dispatch.
+The GitHub Actions workflow builds a fresh debug APK on every push to `main` and on manual dispatch.
 
 1. Open **Actions** in this repository.
 2. Select **Android APK**.
