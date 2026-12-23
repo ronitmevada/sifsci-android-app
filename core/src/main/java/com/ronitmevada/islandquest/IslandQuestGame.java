@@ -4,12 +4,23 @@ import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
-import com.badlogic.gdx.graphics.*;
-import com.badlogic.gdx.graphics.g3d.*;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.PerspectiveCamera;
+import com.badlogic.gdx.graphics.VertexAttributes.Usage;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g3d.Environment;
+import com.badlogic.gdx.graphics.g3d.Material;
+import com.badlogic.gdx.graphics.g3d.Model;
+import com.badlogic.gdx.graphics.g3d.ModelBatch;
+import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
-import com.badlogic.gdx.graphics.g3d.utils.*;
-import com.badlogic.gdx.math.*;
-import com.badlogic.gdx.utils.*;
+import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
+import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Array;
 
 public class IslandQuestGame extends ApplicationAdapter {
     private PerspectiveCamera camera;
@@ -25,7 +36,7 @@ public class IslandQuestGame extends ApplicationAdapter {
     private final Vector3 velocity = new Vector3();
     private final Vector3 temp = new Vector3();
     private final Vector3 portalPos = new Vector3(0, 1.4f, -12);
-    private float yaw, time;
+    private float yaw;
     private int collected;
     private boolean grounded = true, won, paused;
     private float moveX, moveZ;
@@ -34,7 +45,7 @@ public class IslandQuestGame extends ApplicationAdapter {
     private final ModelInstance[] trees = new ModelInstance[18];
     private SpriteBatch hud;
     private BitmapFont font;
-    private OrthographicCamera hudCamera;
+    private com.badlogic.gdx.graphics.OrthographicCamera hudCamera;
 
     @Override public void create() {
         batch = new ModelBatch();
@@ -43,10 +54,11 @@ public class IslandQuestGame extends ApplicationAdapter {
         environment.set(new ColorAttribute(ColorAttribute.AmbientLight, .78f, .82f, .88f, 1));
         environment.add(new DirectionalLight().set(1f, .96f, .86f, -1, -2, -1));
         camera = new PerspectiveCamera(67, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        camera.near = .1f; camera.far = 120f;
+        camera.near = .1f;
+        camera.far = 120f;
         font = new BitmapFont();
         hud = new SpriteBatch();
-        hudCamera = new OrthographicCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        hudCamera = new com.badlogic.gdx.graphics.OrthographicCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         buildWorld();
         Gdx.input.setInputProcessor(new InputAdapter() {
             @Override public boolean touchDown(int x, int y, int pointer, int button) {
@@ -83,19 +95,20 @@ public class IslandQuestGame extends ApplicationAdapter {
     }
 
     private Material material(Color color) { return new Material(ColorAttribute.createDiffuse(color)); }
+
     private void buildWorld() {
         long attrs = Usage.Position | Usage.Normal;
-        islandModel = builder.createCylinder(34, 1.4f, 34, 32, attrs, material(new Color(.25f,.53f,.28f,1)));
+        islandModel = builder.createCylinder(34, 1.4f, 34, 32, material(new Color(.25f,.53f,.28f,1)), attrs);
         island = new ModelInstance(islandModel);
         island.transform.setToTranslation(0, -.72f, 0);
-        playerModel = builder.createCapsule(.42f, 1.6f, 8, attrs, material(new Color(.16f,.4f,.95f,1)));
+        playerModel = builder.createCapsule(.42f, 1.6f, 8, material(new Color(.16f,.4f,.95f,1)), attrs);
         player = new ModelInstance(playerModel);
-        crystalModel = builder.createOctahedron(.72f,.95f,.72f,attrs,material(new Color(.25f,.95f,1,1)));
-        rockModel = builder.createBox(1.5f,.7f,1.4f,attrs,material(new Color(.8f,.2f,.12f,1)));
-        portalModel = builder.createTorus(2.4f,.22f,24,8,attrs,material(new Color(.8f,.3f,1,1)));
+        crystalModel = builder.createSphere(.72f,.95f,.72f,12,8,material(new Color(.25f,.95f,1,1)),attrs);
+        rockModel = builder.createBox(1.5f,.7f,1.4f,material(new Color(.8f,.2f,.12f,1)),attrs);
+        portalModel = builder.createCylinder(4.8f,.22f,4.8f,32,material(new Color(.55f,.18f,.85f,1)),attrs);
         portal = new ModelInstance(portalModel);
         portal.transform.setToTranslation(portalPos);
-        treeModel = builder.createCone(1.8f,3.4f,1.8f,8,attrs,material(new Color(.08f,.35f,.2f,1)));
+        treeModel = builder.createCone(1.8f,3.4f,1.8f,8,material(new Color(.08f,.35f,.2f,1)),attrs);
         float[][] crystalSpots = {{-7,2},{-4,-5},{3,-7},{8,-2},{6,6},{-9,-6},{1,8},{10,5}};
         for (float[] p : crystalSpots) {
             ModelInstance c = new ModelInstance(crystalModel);
@@ -121,7 +134,6 @@ public class IslandQuestGame extends ApplicationAdapter {
 
     @Override public void render() {
         float dt = Math.min(Gdx.graphics.getDeltaTime(), .033f);
-        time += dt;
         if (!paused && !won) update(dt);
         Gdx.gl.glViewport(0,0,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         Gdx.gl.glClearColor(.48f,.75f,.9f,1);
@@ -215,6 +227,7 @@ public class IslandQuestGame extends ApplicationAdapter {
         camera.update();
         hudCamera.setToOrtho(false,width,height);
     }
+
     @Override public void dispose() {
         batch.dispose(); hud.dispose(); font.dispose();
         islandModel.dispose(); playerModel.dispose(); crystalModel.dispose();
